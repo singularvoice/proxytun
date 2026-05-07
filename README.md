@@ -1,12 +1,12 @@
 # ProxyTun
 
-**ProxyTun** is a professional, systemd-native Linux CLI tool that transparently routes your entire operating system's traffic through any SOCKS5 proxy (like GooseRelay, StormDNS, or SSH tunnels) using a Virtual Network Interface (TUN). 
+**ProxyTun** is a professional, systemd-native Linux CLI tool that transparently routes your entire operating system's traffic through any SOCKS5 proxy using a Virtual Network Interface (TUN). 
 
 Instead of configuring proxy settings in individual apps or browsers, ProxyTun clamps down the Linux routing table at the kernel level, ensuring 100% of your traffic—including TCP, UDP, and DNS—is securely tunneled.
 
 ## ✨ Features
 
-* **The "Master Switch" Architecture:** ProxyTun natively manages your proxy client (e.g., GooseRelay, StormDNS) and the `tun2socks` bridge under a unified `systemd` Control Group for graceful startups and teardowns.
+* **The "Master Switch" Architecture:** ProxyTun natively manages your proxy client and the `tun2socks` bridge under a unified `systemd` Control Group for graceful startups and teardowns.
 * **Smart Readiness Probe:** Eliminates the "Chicken-and-Egg" DNS loop. ProxyTun passively waits for your proxy to successfully bind its local port and establish upstream connections *before* hijacking the system routing table.
 * **Strict VPN Kill Switch:** Uses `iptables` to guarantee zero data leaks if the tunnel or proxy crashes.
 * **LAN & Docker Whitelisting:** Automatically bypasses the VPN for `localhost`, Docker bridge networks (`172.16.x.x`), and local LAN traffic (`192.168.x.x`).
@@ -23,7 +23,7 @@ Before installing ProxyTun, ensure you have the following on your Linux machine:
    * Download the latest release from the [tun2socks GitHub](https://github.com/xjasonlyu/tun2socks).
    * Extract it, rename it to `tun2socks`, and place it in your system path (e.g., `/usr/local/bin/`).
    * Make it executable: `sudo chmod +x /usr/local/bin/tun2socks`.
-3. **A Proxy Client:** A portable proxy binary (like GooseRelay, StormDNS, etc.) that exposes a local SOCKS5 port.
+3. **A Proxy Client:** A portable proxy binary that exposes a local SOCKS5 port.
 
 ---
 
