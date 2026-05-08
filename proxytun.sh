@@ -62,6 +62,10 @@ tun_ip = "198.18.0.1/15"
 socks_port = 1080
 routing_table = 100
 
+[dns]
+enable_dot = "true"
+dot_servers = "1.1.1.1 8.8.8.8"
+
 [security]
 mark_id = "0x99"
 bypass_group = "proxytun-bypass"
@@ -173,7 +177,15 @@ cleanup() {
         if [ -f "$i" ]; then
             echo 1 > "$i" 2>/dev/null || true
         fi
-    done 
+    done
+
+    # 8. Rollback DNS over TLS (DoT)
+    if [ -f "/etc/systemd/resolved.conf.d/99-proxytun-dot.conf" ]; then
+        echo "[+] Rolling back DNS over TLS settings..."
+        rm -f /etc/systemd/resolved.conf.d/99-proxytun-dot.conf
+        # Restart resolved to flush caches and revert to ISP DNS
+        systemctl restart systemd-resolved 2>/dev/null || true
+    fi
 }
 
 # ==========================================
@@ -195,6 +207,9 @@ cmd_run() {
     MARK_ID=$(get_config "mark_id")
     TEMP_GROUP=$(get_config "bypass_group")
     TUN2SOCKS_CMD=$(get_config "tun2socks_cmd")
+    ENABLE_DOT=$(get_config "enable_dot")
+    DOT_SERVERS=$(get_config "dot_servers")
+	
 
     if [ -z "$PROVIDER_CMD" ] || [ "$PROVIDER_CMD" = '""' ]; then
         echo "[-] ERROR: 'provider_cmd' is empty in config.toml." >&2
@@ -243,6 +258,17 @@ cmd_run() {
     # ==================================================
     # STEP 3: Network Infrastructure & Security
     # ==================================================
+    if [ "$ENABLE_DOT" = "true" ]; then
+        echo "[+] Securing System DNS (Enabling DNS over TLS)..."
+        mkdir -p /etc/systemd/resolved.conf.d
+        cat <<EOF > /etc/systemd/resolved.conf.d/99-proxytun-dot.conf
+[Resolve]
+DNS=$DOT_SERVERS
+DNSOverTLS=yes
+EOF
+        systemctl restart systemd-resolved
+    fi
+
     echo "[+] Building Virtual Network Adapter ($TUN_NAME)..."
     ip tuntap add dev "$TUN_NAME" mode tun
     ip addr add "$TUN_IP" dev "$TUN_NAME"
