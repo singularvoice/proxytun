@@ -209,7 +209,7 @@ cmd_run() {
     TUN2SOCKS_CMD=$(get_config "tun2socks_cmd")
     ENABLE_DOT=$(get_config "enable_dot")
     DOT_SERVERS=$(get_config "dot_servers")
-	
+    MAX_RETRIES=$(get_config "max_wait_for_proxy")	
 
     if [ -z "$PROVIDER_CMD" ] || [ "$PROVIDER_CMD" = '""' ]; then
         echo "[-] ERROR: 'provider_cmd' is empty in config.toml." >&2
@@ -232,9 +232,8 @@ cmd_run() {
     # ==================================================
     echo "[+] Waiting for proxy provider to open local port $SOCKS_PORT..."
     ATTEMPT=1
-    MAX_RETRIES=60 # Wait up to 60 seconds
 
-    while [ $ATTEMPT -le $MAX_RETRIES ]; do
+    while [ $ATTEMPT -le "$MAX_RETRIES" ]; do
         if ss -tln | grep -q ":$SOCKS_PORT "; then
             echo "[+] Local port $SOCKS_PORT is active and listening!"
             # We exit the loop and proceed to network setup
@@ -244,8 +243,8 @@ cmd_run() {
         ATTEMPT=$((ATTEMPT + 1))
     done
 
-    if [ $ATTEMPT -gt $MAX_RETRIES ]; then
-        echo "[-] ERROR: Proxy failed to open port $SOCKS_PORT within 60 seconds." >&2
+    if [ $ATTEMPT -gt "$MAX_RETRIES" ]; then
+        echo "[-] ERROR: Proxy failed to open port $SOCKS_PORT within $MAX_RETRIES seconds." >&2
         cleanup
         exit 1
     fi
@@ -307,7 +306,7 @@ EOF
     # STEP 4: Launch Tun2Socks Bridge & Hijack Traffic
     # ==================================================
     echo "[+] Connecting the tun2socks bridge..."
-    $TUN2SOCKS_CMD -device "$TUN_NAME" -proxy socks5://127.0.0.1:$SOCKS_PORT &
+    $TUN2SOCKS_CMD -device "$TUN_NAME" -proxy socks5://127.0.0.1:"$SOCKS_PORT" &
     TUN2SOCKS_PID=$!
 
     echo "[+] Hijacking system routing table..."
